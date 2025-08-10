@@ -1,8 +1,6 @@
 const form = document.getElementById("sendForm");
 
 form.addEventListener("submit", (e) => {
-  e.preventDefault();
-
   const username = form.username.value.trim();
   const message = form.message.value.trim();
 

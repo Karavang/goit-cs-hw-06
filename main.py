@@ -1,5 +1,6 @@
 # main.py (with fixes)
 from http.server import HTTPServer, BaseHTTPRequestHandler
+import pathlib
 import urllib
 import socket
 import json
@@ -49,9 +50,15 @@ def udp_server(host="0.0.0.0", port=5555):
 
 
 class HTTPRequestHandler(BaseHTTPRequestHandler):
+
     def do_GET(self):
         try:
-            if self.path == "/":
+            pr_url = urllib.parse.urlparse(self.path)
+            if pr_url.path == "/":
+                self.send_html_file("index.html")
+            elif pr_url.path == "/message":
+                self.send_html_file("message.html")
+            elif self.path == "/getData":
 
                 data = list(db.message.find())
                 for item in data:
@@ -61,8 +68,11 @@ class HTTPRequestHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(json.dumps(data).encode())
             else:
-                self.send_response(404)
-                self.end_headers()
+                if pathlib.Path().joinpath(pr_url.path[1:]).exists():
+                    self.send_static()
+                else:
+                    self.send_html_file("error.html", 404)
+
         except Exception as e:
             print(f"[GET Error] {e}")
             self.send_response(500)
