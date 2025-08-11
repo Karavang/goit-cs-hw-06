@@ -7,7 +7,7 @@ import json
 from pymongo import MongoClient
 from dotenv import load_dotenv
 import os
-from threading import Thread
+from multiprocessing import Process
 import signal
 import sys
 import mimetypes
@@ -85,7 +85,7 @@ class HTTPRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path == "/message":
             try:
-                # Check for Content-Length header
+
                 if "Content-Length" not in self.headers:
                     self.send_response(411)
                     self.send_header("Content-Type", "application/json")
@@ -103,10 +103,8 @@ class HTTPRequestHandler(BaseHTTPRequestHandler):
                 length = int(self.headers["Content-Length"])
                 body = self.rfile.read(length)
 
-                # Get content type and parse accordingly
                 content_type = self.headers.get("Content-Type", "")
 
-                # Handle JSON content type
                 if "application/json" in content_type:
                     try:
                         json_data = json.loads(body.decode())
@@ -125,7 +123,7 @@ class HTTPRequestHandler(BaseHTTPRequestHandler):
                             ).encode()
                         )
                         return
-                # Handle form data (fallback for compatibility)
+
                 else:
                     data_parse = urllib.parse.unquote_plus(body.decode())
                     form_data = {}
@@ -136,7 +134,6 @@ class HTTPRequestHandler(BaseHTTPRequestHandler):
                     username = form_data.get("username", "").strip()
                     message = form_data.get("message", "").strip()
 
-                # Validate required fields
                 if not username or not message:
                     self.send_response(400)
                     self.send_header("Content-Type", "application/json")
@@ -249,7 +246,7 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, signal_handler)
 
     try:
-        udp_thread = Thread(target=udp_server, daemon=True)
+        udp_thread = Process(target=udp_server, daemon=True)
         udp_thread.start()
         httpd = HTTPServer(("0.0.0.0", 8001), HTTPRequestHandler)
         print("[HTTP] Listening on 0.0.0.0:8001")
